@@ -32,6 +32,7 @@ begin
   return new;
 end;
 $$;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
@@ -80,6 +81,7 @@ create table if not exists public.interviews (
   created_at timestamptz not null default now()
 );
 create index if not exists interviews_user_idx on public.interviews (user_id, created_at desc);
+create index if not exists interviews_analysis_idx on public.interviews (analysis_id);
 
 -- One row per spoken/typed message in the interview
 create table if not exists public.interview_turns (
@@ -95,6 +97,7 @@ create table if not exists public.interview_turns (
   created_at timestamptz not null default now()
 );
 create index if not exists interview_turns_idx on public.interview_turns (interview_id, seq);
+create index if not exists interview_turns_user_idx on public.interview_turns (user_id);
 
 create table if not exists public.coding_submissions (
   id uuid primary key default gen_random_uuid(),
@@ -107,6 +110,7 @@ create table if not exists public.coding_submissions (
   created_at timestamptz not null default now()
 );
 create index if not exists coding_submissions_idx on public.coding_submissions (interview_id, created_at desc);
+create index if not exists coding_submissions_user_idx on public.coding_submissions (user_id);
 
 create table if not exists public.proctor_events (
   id uuid primary key default gen_random_uuid(),
@@ -117,6 +121,7 @@ create table if not exists public.proctor_events (
   created_at timestamptz not null default now()
 );
 create index if not exists proctor_events_idx on public.proctor_events (interview_id, created_at);
+create index if not exists proctor_events_user_idx on public.proctor_events (user_id);
 
 -- ---------------------------------------------------------------
 -- Row level security: every user sees only their own rows
@@ -129,9 +134,9 @@ alter table public.coding_submissions enable row level security;
 alter table public.proctor_events enable row level security;
 
 drop policy if exists "own profile read" on public.profiles;
-create policy "own profile read" on public.profiles for select using (auth.uid() = id);
+create policy "own profile read" on public.profiles for select to authenticated using ((select auth.uid()) = id);
 drop policy if exists "own profile update" on public.profiles;
-create policy "own profile update" on public.profiles for update using (auth.uid() = id);
+create policy "own profile update" on public.profiles for update to authenticated using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
 
 do $$
 declare t text;
@@ -139,7 +144,7 @@ begin
   foreach t in array array['resume_analyses', 'interviews', 'interview_turns', 'coding_submissions', 'proctor_events'] loop
     execute format('drop policy if exists "own rows" on public.%I', t);
     execute format(
-      'create policy "own rows" on public.%I for all using (auth.uid() = user_id) with check (auth.uid() = user_id)',
+      'create policy "own rows" on public.%I for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)',
       t
     );
   end loop;
@@ -177,8 +182,9 @@ as $$
   group by p.id
   having count(i.id) >= 1
   order by avg(i.overall_score) desc, count(i.id) desc
-  limit limit_count;
+  limit least(greatest(limit_count, 1), 100);
 $$;
 
-revoke all on function public.get_leaderboard(int) from public;
+-- Intentionally callable by signed-in users: returns only names and aggregate scores.
+revoke all on function public.get_leaderboard(int) from public, anon;
 grant execute on function public.get_leaderboard(int) to authenticated;
