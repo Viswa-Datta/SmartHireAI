@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f4f6fa;
+  --color-surface: #ffffff;
+  --color-ink: #172033;
+  --color-ink-soft: #2c3850;
+  --color-muted: #5b6578;
+  --color-line: #dde2eb;
+  --color-line-strong: #c5ccd8;
+
+  --color-accent: #0b7a6a;
+  --color-accent-hover: #08604f;
+  --color-accent-soft: #e1f2ee;
+
+  /* The reviewer's highlighter */
+  --color-marker: #ffe27a;
+  --color-marker-soft: #fff4c7;
+
+  --color-strong: #0b7a6a;
+  --color-mid: #b7791f;
+  --color-weak: #c2410c;
+  --color-weak-soft: #fdece4;
+
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-control: 6px;
+  --radius-panel: 12px;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-marker);
+    color: var(--color-ink);
+  }
+}
+
+@layer components {
+  /* Highlighter stroke used on transcript phrases */
+  .marker {
+    background-image: linear-gradient(
+      100deg,
+      transparent 0.2em,
+      var(--color-marker) 0.3em,
+      var(--color-marker) calc(100% - 0.3em),
+      transparent calc(100% - 0.15em)
+    );
+    background-size: 100% 0.62em;
+    background-position: 0 88%;
+    background-repeat: no-repeat;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0 0.12em;
+  }
+  .marker-weak {
+    background-image: linear-gradient(transparent 82%, color-mix(in srgb, var(--color-weak) 55%, transparent) 82%);
+    background-repeat: no-repeat;
+    box-decoration-break: clone;
+  }
+
+  .transcript {
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes draw-marker {
+  from {
+    background-size: 0% 0.62em;
+  }
+  to {
+    background-size: 100% 0.62em;
+  }
+}
+.marker-draw {
+  animation: draw-marker 700ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+.listening {
+  animation: pulse-ring 1.4s ease-out infinite;
+}
