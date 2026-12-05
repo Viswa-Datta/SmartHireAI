@@ -11,7 +11,7 @@ Built with **Next.js 16**, **Supabase** (auth + Postgres with row-level security
 - **Live voice interviewer.** Questions are spoken aloud (browser text-to-speech) and answers are transcribed live (Web Speech API). Each answer is scored against ideal points, and the interviewer asks a follow-up when an answer is vague (up to two on hard). Typing is always available.
 - **Coding round.** A generated problem in a Monaco editor. JavaScript solutions run against test cases in a sandboxed Web Worker; JavaScript or Python solutions get an AI review of correctness, complexity and code quality.
 - **Presence checks (optional).** On-device face detection with MediaPipe (no face / multiple faces), tab switches, fullscreen exits and pastes. Events are logged and turned into a presence score. Video never leaves the browser.
-- **Reports.** Overall score, hiring recommendation, five skill scores, per-answer scores with covered and missed points, the coding review, and a one-week practice plan. Download as PDF.
+- **Strict reports.** When you finish, every answer is graded separately by a bar-raiser rubric with hard caps (for example, an answer that doesn't address the question can't score above 3/10). Each criticism quotes your own words, each question comes with a model answer, and the overall score is computed from the answer scores, with unanswered questions counting as zero. Older reports can be re-graded. Download as PDF.
 - **Progress and leaderboard.** Score trend and average by skill across all sessions, plus an opt-in leaderboard.
 
 ## Getting started
@@ -44,7 +44,7 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → API |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase → Project Settings → API keys (publishable key) |
 | `GEMINI_API_KEY` | Google AI Studio |
-| `GEMINI_MODEL` | Optional. Defaults to `gemini-3.7-flash` |
+| `GEMINI_MODEL` | Optional. Defaults to `gemini-3.5-flash`, falling back to `gemini-3.1-flash-lite` when busy |
 | `NEXT_PUBLIC_SITE_URL` | Your app's URL, used for auth redirects |
 
 ### 5. Run

@@ -149,7 +149,13 @@ export function InterviewRoom({
   const status: Record<Phase, string> = {
     starting: "Getting the interviewer ready…",
     speaking: `${interview.interviewerName} is speaking`,
-    answering: rec.listening ? "Listening. Press Submit when you're done." : useVoice ? "Press the mic to answer" : "Type your answer",
+    answering: rec.listening
+      ? "Listening. Press Submit when you're done, or pause the mic to fix any words."
+      : useVoice
+        ? rec.finalText
+          ? "Mic paused. Fix any wrong words, then submit, or press the mic to keep talking."
+          : "Press the mic to answer"
+        : "Type your answer",
     thinking: `${interview.interviewerName} is considering your answer…`,
     done: "Interview questions complete",
     finishing: "Writing your report. This takes about 15 seconds…",
@@ -263,7 +269,17 @@ export function InterviewRoom({
                 )}
 
                 <div className="flex-1">
-                  {useVoice ? (
+                  {useVoice && !rec.listening && rec.finalText ? (
+                    <Textarea
+                      rows={3}
+                      value={rec.finalText}
+                      onChange={(e) => rec.setFinalText(e.target.value)}
+                      aria-label="Your answer. Fix any words the microphone got wrong before submitting."
+                      title="Fix any words the microphone got wrong"
+                      className="transcript text-base"
+                      disabled={phase === "thinking"}
+                    />
+                  ) : useVoice ? (
                     <div className="min-h-14 max-h-32 overflow-y-auto rounded-control border border-line px-3 py-2 transcript text-base">
                       {draft ? (
                         <>

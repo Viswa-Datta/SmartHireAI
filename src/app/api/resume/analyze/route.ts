@@ -41,6 +41,8 @@ export const POST = withUser(async (req, _ctx, { supabase, user }) => {
     system: SYSTEM_RECRUITER,
     files,
     temperature: 0.3,
+    thinking: "low",
+    label: "resume",
     prompt: `Analyze this resume${files ? " (attached PDF)" : ""} against the job below.
 
 Job title: ${jobTitle}${company ? ` at ${company}` : ""}

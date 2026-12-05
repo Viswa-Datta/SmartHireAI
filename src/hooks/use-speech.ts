@@ -57,6 +57,16 @@ export function useSpeechRecognition() {
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const wantRef = useRef(false);
   const startRef = useRef<() => void>(() => {});
+  // Words Chrome hasn't confirmed yet. Kept in a ref so they survive a restart or a pause
+  // instead of being dropped (which used to cut answers off mid-sentence).
+  const interimRef = useRef("");
+
+  const flushInterim = useCallback(() => {
+    const pending = interimRef.current.trim();
+    interimRef.current = "";
+    setInterim("");
+    if (pending) setFinalText((t) => (t ? `${t} ${pending}` : pending));
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -85,6 +95,7 @@ export function useSpeechRecognition() {
         else interimChunk += r[0].transcript;
       }
       if (finalChunk) setFinalText((t) => (t ? `${t} ${finalChunk.trim()}` : finalChunk.trim()));
+      interimRef.current = interimChunk;
       setInterim(interimChunk);
     };
     rec.onerror = (e) => {
@@ -92,13 +103,15 @@ export function useSpeechRecognition() {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         wantRef.current = false;
         setError("Microphone access is blocked. Allow it in the browser's address bar, or type your answer.");
+      } else if (e.error === "network") {
+        setError("Speech recognition lost its connection. It will keep trying; check your words before submitting.");
       } else {
-        setError(`Speech recognition stopped (${e.error}). Press the mic to continue, or type.`);
+        setError(`Speech recognition hit an error (${e.error}). It will keep trying; you can also type.`);
       }
     };
     rec.onend = () => {
       recRef.current = null;
-      setInterim("");
+      flushInterim();
       if (wantRef.current) {
         // Restart after Chrome's silence timeout.
         setTimeout(() => wantRef.current && startRef.current(), 150);
@@ -113,7 +126,7 @@ export function useSpeechRecognition() {
     } catch {
       recRef.current = null;
     }
-  }, []);
+  }, [flushInterim]);
 
   useEffect(() => {
     startRef.current = start;
@@ -121,11 +134,14 @@ export function useSpeechRecognition() {
 
   const stop = useCallback(() => {
     wantRef.current = false;
-    recRef.current?.stop();
+    flushInterim();
+    // abort (not stop) so Chrome doesn't deliver the words we just flushed a second time
+    recRef.current?.abort();
     setListening(false);
-  }, []);
+  }, [flushInterim]);
 
   const reset = useCallback(() => {
+    interimRef.current = "";
     setFinalText("");
     setInterim("");
   }, []);

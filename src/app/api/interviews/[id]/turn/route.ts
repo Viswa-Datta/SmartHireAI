@@ -61,6 +61,8 @@ export const POST = withUser<Ctx>(async (req, { params }, { supabase, user }) =>
     schema: turnResultSchema,
     system: SYSTEM_INTERVIEWER,
     temperature: 0.5,
+    thinking: "minimal",
+    label: "turn",
     prompt: turnPrompt({
       question: questions[qIdx],
       questionNumber: qIdx + 1,

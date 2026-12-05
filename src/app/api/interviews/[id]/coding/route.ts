@@ -29,6 +29,8 @@ export const POST = withUser<Ctx>(async (req, { params }, { supabase, user }) =>
     schema: codingReviewSchema,
     system: SYSTEM_CODE_REVIEWER,
     temperature: 0.3,
+    thinking: "low",
+    label: "code review",
     prompt: `Problem: ${challenge.title}
 ${challenge.prompt}
 

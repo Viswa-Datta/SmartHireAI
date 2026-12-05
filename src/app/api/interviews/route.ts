@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, withUser } from "@/lib/api";
 import { generateJson } from "@/lib/gemini";
-import { codingPrompt, planPrompt, SYSTEM_INTERVIEW_DESIGNER } from "@/lib/prompts";
-import { codingChallengeSchema, interviewPlanSchema, type InterviewPlan, type ResumeAnalysis } from "@/lib/schemas";
+import { ensureCodingChallenge } from "@/lib/coding-challenge";
+import { planPrompt, SYSTEM_INTERVIEW_DESIGNER } from "@/lib/prompts";
+import { interviewPlanSchema, type InterviewPlan, type ResumeAnalysis } from "@/lib/schemas";
 
 const bodySchema = z.object({
   role: z.string().trim().min(2, "Add the role you're interviewing for.").max(120),
@@ -37,19 +38,18 @@ export const POST = withUser(async (req, _ctx, { supabase, user }) => {
     }
   }
 
-  const [plan, coding] = await Promise.all([
-    generateJson({
-      schema: interviewPlanSchema,
-      system: SYSTEM_INTERVIEW_DESIGNER,
-      temperature: 0.8,
-      prompt: planPrompt({ ...input, resume_summary: resumeSummary, missing_skills: missingSkills }),
-    }),
-    input.include_coding
-      ? generateJson({ schema: codingChallengeSchema, system: SYSTEM_INTERVIEW_DESIGNER, temperature: 0.7, prompt: codingPrompt(input) })
-      : Promise.resolve(undefined),
-  ]);
+  // Only the spoken questions are written before responding. The coding problem
+  // is written in the background (see `after` below), so creating is faster.
+  const plan = await generateJson({
+    schema: interviewPlanSchema,
+    system: SYSTEM_INTERVIEW_DESIGNER,
+    temperature: 0.8,
+    thinking: "low",
+    label: "interview plan",
+    prompt: planPrompt({ ...input, resume_summary: resumeSummary, missing_skills: missingSkills }),
+  });
 
-  const fullPlan: InterviewPlan = { ...plan, questions: plan.questions.slice(0, input.question_count), coding };
+  const fullPlan: InterviewPlan = { ...plan, questions: plan.questions.slice(0, input.question_count) };
 
   const { data, error } = await supabase
     .from("interviews")
@@ -62,12 +62,16 @@ export const POST = withUser(async (req, _ctx, { supabase, user }) => {
       experience_level: input.experience_level,
       interview_type: input.interview_type,
       difficulty: input.difficulty,
-      include_coding: input.include_coding && !!coding,
+      include_coding: input.include_coding,
       plan: fullPlan,
     })
-    .select("id")
+    .select("id, role, experience_level, difficulty, job_description, include_coding")
     .single();
   if (error) throw error;
+
+  if (data.include_coding) {
+    after(() => ensureCodingChallenge(supabase, data).catch((err) => console.error("Coding problem failed", err)));
+  }
 
   return NextResponse.json({ id: data.id });
 });
