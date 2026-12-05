@@ -2,6 +2,8 @@
 
 Practice job interviews out loud with an AI interviewer. Match your resume to a real job posting, get an interview written for that role, answer by voice, and read a marked-up report of every answer.
 
+**Live:** https://smart-hire-ai-red.vercel.app
+
 Built with **Next.js 16**, **Supabase** (auth + Postgres with row-level security) and **Google Gemini**.
 
 ## Features
